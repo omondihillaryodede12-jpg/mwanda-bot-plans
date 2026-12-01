@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MWANDA BOT — Subscription Plans</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <span class="badge">Private DM Checkout</span>
+        <h1>MWANDA BOT Access</h1>
+        <p class="subtitle">
+          Group access stays locked until your subscription is active. Select a
+          plan below, choose your preferred payment method, and continue in
+          Telegram DM.
+        </p>
+        <p id="tgUserBadge" class="tg-user-badge hidden"></p>
+      </section>
+
+      <section class="plans-grid" aria-label="Subscription Plans">
+        <article class="plan-card" id="card-bronze">
+          <div class="plan-header">
+            <h2>Bronze</h2>
+            <span class="duration">1 Week</span>
+          </div>
+          <div class="price">
+            <span class="currency">Ksh</span>
+            <span class="amount">199</span>
+          </div>
+          <ul class="features">
+            <li>Full member access for 7 days</li>
+            <li>Choose M-Pesa, Airtel, Bank, Card, or Crypto</li>
+            <li>Private DM checkout flow</li>
+          </ul>
+          <button
+            type="button"
+            class="btn btn-primary select-plan-btn"
+            data-plan="bronze"
+          >
+            Select Bronze — Ksh 199
+          </button>
+        </article>
+
+        <article class="plan-card plan-card--featured" id="card-silver">
+          <div class="popular-tag">Most Popular</div>
+          <div class="plan-header">
+            <h2>Silver</h2>
+            <span class="duration">1 Month</span>
+          </div>
+          <div class="price">
+            <span class="currency">Ksh</span>
+            <span class="amount">499</span>
+          </div>
+          <ul class="features">
+            <li>Full member access for 30 days</li>
+            <li>Choose M-Pesa, Airtel, Bank, Card, or Crypto</li>
+            <li>Best value for continuous access</li>
+          </ul>
+          <button
+            type="button"
+            class="btn btn-accent select-plan-btn"
+            data-plan="silver"
+          >
+            Select Silver — Ksh 499
+          </button>
+        </article>
+      </section>
+
+      <!-- Checkout Drawer revealed once a plan is selected -->
+      <section
+        id="checkoutDrawer"
+        class="checkout-drawer hidden"
+        aria-live="polite"
+      >
+        <div class="drawer-top">
+          <div>
+            <span class="drawer-label">Selected Plan</span>
+            <h2 id="selectedPlanHeading">Bronze — 1 week (7 Days) — Ksh 199</h2>
+          </div>
+          <button
+            type="button"
+            id="closeDrawerBtn"
+            class="btn-close"
+            aria-label="Close checkout"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form id="checkoutForm" class="mpesa-form" novalidate>
+          <label for="planDropdown">Plan Option</label>
+          <select id="planDropdown" class="field-input">
+            <option value="bronze">Bronze • 7 Days — Ksh 199</option>
+            <option value="silver">Silver • 30 Days — Ksh 499</option>
+          </select>
+
+          <label for="paymentMethodDropdown">Payment Method</label>
+          <select id="paymentMethodDropdown" class="field-input">
+            <option value="mpesa">📱 M-Pesa</option>
+            <option value="airtel">📲 Airtel Money</option>
+            <option value="bank">🏦 Bank Transfer</option>
+            <option value="card">💳 Debit / Credit Card</option>
+            <option value="crypto">🪙 Crypto (USDT / BNB / POL)</option>
+          </select>
+
+          <div id="detailFieldWrap">
+            <label id="detailLabel" for="detailInput"
+              >M-Pesa Phone Number</label
+            >
+            <input
+              id="detailInput"
+              type="text"
+              class="field-input"
+              placeholder="0712345678 or 0112345678 or 254712345678"
+              autocomplete="tel"
+            />
+          </div>
+
+          <p id="formError" class="form-error hidden"></p>
+
+          <button type="submit" id="continueBotBtn" class="btn btn-accent">
+            Continue in Telegram Bot →
+          </button>
+        </form>
+
+        <div id="botPromptBox" class="bot-prompt-box hidden">
+          <p class="prompt-title">Ready to complete in Telegram</p>
+          <p id="promptSummary" class="prompt-summary"></p>
+          <a
+            id="telegramDeepLink"
+            href="#"
+            class="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open Bot &amp; Enter Prompt
+          </a>
+        </div>
+      </section>
+
+      <section class="actions-bar">
+        <a
+          href="https://t.me/Bells12_bot?start=from_group"
+          class="btn btn-outline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open @Bells12_bot in DM
+        </a>
+      </section>
+
+      <footer class="footer-note">
+        <p>
+          Select your preferred payment method to continue in Telegram DM.
+          Please keep testing and usage aligned with Telegram and payment
+          provider acceptable-use policies.
+        </p>
+      </footer>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

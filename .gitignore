@@ -1,0 +1,5 @@
+﻿.env
+mwanda_bot.db
+*.py
+venv/
+__pycache__/

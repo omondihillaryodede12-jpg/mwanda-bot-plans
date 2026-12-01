@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MWANDA BOT — Subscription Plans</title>
+    <title>MWANDA COMMUNITY</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,159 +13,503 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="page">
-      <section class="hero">
-        <span class="badge">Private DM Checkout</span>
-        <h1>MWANDA BOT Access</h1>
-        <p class="subtitle">
-          Group access stays locked until your subscription is active. Select a
-          plan below, choose your preferred payment method, and continue in
-          Telegram DM.
-        </p>
-        <p id="tgUserBadge" class="tg-user-badge hidden"></p>
-      </section>
-
-      <section class="plans-grid" aria-label="Subscription Plans">
-        <article class="plan-card" id="card-bronze">
-          <div class="plan-header">
-            <h2>Bronze</h2>
-            <span class="duration">1 Week</span>
-          </div>
-          <div class="price">
-            <span class="currency">Ksh</span>
-            <span class="amount">199</span>
-          </div>
-          <ul class="features">
-            <li>Full member access for 7 days</li>
-            <li>Choose M-Pesa, Airtel, Bank, Card, or Crypto</li>
-            <li>Private DM checkout flow</li>
-          </ul>
-          <button
-            type="button"
-            class="btn btn-primary select-plan-btn"
-            data-plan="bronze"
-          >
-            Select Bronze — Ksh 199
-          </button>
-        </article>
-
-        <article class="plan-card plan-card--featured" id="card-silver">
-          <div class="popular-tag">Most Popular</div>
-          <div class="plan-header">
-            <h2>Silver</h2>
-            <span class="duration">1 Month</span>
-          </div>
-          <div class="price">
-            <span class="currency">Ksh</span>
-            <span class="amount">499</span>
-          </div>
-          <ul class="features">
-            <li>Full member access for 30 days</li>
-            <li>Choose M-Pesa, Airtel, Bank, Card, or Crypto</li>
-            <li>Best value for continuous access</li>
-          </ul>
-          <button
-            type="button"
-            class="btn btn-accent select-plan-btn"
-            data-plan="silver"
-          >
-            Select Silver — Ksh 499
-          </button>
-        </article>
-      </section>
-
-      <!-- Checkout Drawer revealed once a plan is selected -->
-      <section
-        id="checkoutDrawer"
-        class="checkout-drawer hidden"
-        aria-live="polite"
-      >
-        <div class="drawer-top">
-          <div>
-            <span class="drawer-label">Selected Plan</span>
-            <h2 id="selectedPlanHeading">Bronze — 1 week (7 Days) — Ksh 199</h2>
-          </div>
-          <button
-            type="button"
-            id="closeDrawerBtn"
-            class="btn-close"
-            aria-label="Close checkout"
-          >
-            ✕
-          </button>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <span class="badge">MWANDA COMMUNITY</span>
+          <p id="tgUserBadge" class="tg-user-badge hidden"></p>
         </div>
 
-        <form id="checkoutForm" class="mpesa-form" novalidate>
-          <label for="planDropdown">Plan Option</label>
-          <select id="planDropdown" class="field-input">
-            <option value="bronze">Bronze • 7 Days — Ksh 199</option>
-            <option value="silver">Silver • 30 Days — Ksh 499</option>
+        <nav class="nav-tabs" aria-label="Primary Pages">
+          <button type="button" class="nav-btn is-active" data-page="home">
+            Home
+          </button>
+          <button type="button" class="nav-btn" data-page="payments">
+            Payment Section
+          </button>
+          <button type="button" class="nav-btn" data-page="vault">Vault</button>
+        </nav>
+
+        <div class="utility-controls">
+          <label class="sr-only" for="currencySelect">Display Currency</label>
+          <select id="currencySelect" class="mini-select" aria-label="Currency">
+            <option value="KES">KSh (KES)</option>
+            <option value="USD">USD ($)</option>
           </select>
 
-          <label for="paymentMethodDropdown">Payment Method</label>
-          <select id="paymentMethodDropdown" class="field-input">
-            <option value="mpesa">📱 M-Pesa</option>
-            <option value="airtel">📲 Airtel Money</option>
-            <option value="bank">🏦 Bank Transfer</option>
-            <option value="card">💳 Debit / Credit Card</option>
-            <option value="crypto">🪙 Crypto (USDT / BNB / POL)</option>
-          </select>
+          <button type="button" id="roleToggleBtn" class="role-pill">
+            Mode: User
+          </button>
+        </div>
+      </header>
 
-          <div id="detailFieldWrap">
-            <label id="detailLabel" for="detailInput"
-              >M-Pesa Phone Number</label
-            >
-            <input
-              id="detailInput"
-              type="text"
-              class="field-input"
-              placeholder="0712345678 or 0112345678 or 254712345678"
-              autocomplete="tel"
-            />
+      <!-- 1. HOME PAGE -->
+      <main id="page-home" class="page-view is-active">
+        <section class="hero">
+          <span class="eyebrow">Leadership &amp; Community</span>
+          <h1>CEO MWANDA</h1>
+          <p class="subtitle">
+            Guiding MWANDA COMMUNITY with disciplined execution, clear
+            direction, and practical value for members across every stage of
+            growth.
+          </p>
+        </section>
+
+        <section class="ceo-spotlight">
+          <div class="ceo-card">
+            <h2>Visionary Direction Under CEO MWANDA</h2>
+            <p>
+              Great leadership turns ideas into structured systems that people
+              can trust. CEO MWANDA leads with a focus on clarity, steady
+              standards, and empowering members through shared knowledge and
+              accountable action.
+            </p>
+            <div class="hero-cta-row">
+              <button
+                type="button"
+                class="btn btn-accent jump-page-btn"
+                data-target="payments"
+              >
+                Go to Payment Section →
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline jump-page-btn"
+                data-target="vault"
+              >
+                Explore Locked Vault
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="virtues-section" aria-label="Virtues of a Good Leader">
+          <div class="section-head">
+            <h2>Virtues of a Good Leader</h2>
+            <p>Core principles that shape how CEO MWANDA leads and builds.</p>
           </div>
 
-          <p id="formError" class="form-error hidden"></p>
+          <div class="virtues-grid">
+            <article class="virtue-card">
+              <h3>1. Clarity of Vision</h3>
+              <p>
+                Sees the bigger picture early and translates long-term goals
+                into practical steps the community can follow.
+              </p>
+            </article>
+            <article class="virtue-card">
+              <h3>2. Integrity</h3>
+              <p>
+                Keeps commitments consistently, values honesty over shortcuts,
+                and builds trust through transparent standards.
+              </p>
+            </article>
+            <article class="virtue-card">
+              <h3>3. Accountability</h3>
+              <p>
+                Owns outcomes directly, sets clear expectations, and follows
+                through on responsibilities without shifting blame.
+              </p>
+            </article>
+            <article class="virtue-card">
+              <h3>4. Empathy</h3>
+              <p>
+                Listens carefully to real member challenges and designs
+                solutions that respect people’s time and realities.
+              </p>
+            </article>
+            <article class="virtue-card">
+              <h3>5. Decisiveness</h3>
+              <p>
+                Weighs trade-offs calmly and makes timely decisions when
+                momentum and direction matter most.
+              </p>
+            </article>
+            <article class="virtue-card">
+              <h3>6. Resilience</h3>
+              <p>
+                Stays composed under pressure, adapts when obstacles appear, and
+                keeps standards steady through setbacks.
+              </p>
+            </article>
+            <article class="virtue-card">
+              <h3>7. Mentorship &amp; Generosity</h3>
+              <p>
+                Shares hard-won lessons openly so others can grow faster, avoid
+                common traps, and lead with confidence.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
 
-          <button type="submit" id="continueBotBtn" class="btn btn-accent">
-            Continue in Telegram Bot →
-          </button>
-        </form>
+      <!-- 2. PAYMENT SECTION -->
+      <main id="page-payments" class="page-view">
+        <section class="hero compact-hero">
+          <span class="eyebrow">Telegram Bot Handoff</span>
+          <h1>Subscription Payment Section</h1>
+          <p class="subtitle">
+            Select your membership plan, view live KSh / USD pricing, and
+            trigger a push request or return to Telegram DM to finish.
+          </p>
+        </section>
 
-        <div id="botPromptBox" class="bot-prompt-box hidden">
-          <p class="prompt-title">Ready to complete in Telegram</p>
-          <p id="promptSummary" class="prompt-summary"></p>
+        <section class="plans-grid" aria-label="Subscription Plans">
+          <article class="plan-card" id="card-bronze" data-plan="bronze">
+            <div class="plan-header">
+              <h2>Bronze</h2>
+              <span class="duration">1 Week</span>
+            </div>
+            <div class="price">
+              <span class="amount">Ksh 199</span>
+              <span class="alt-price"></span>
+            </div>
+            <ul class="features">
+              <li>Full member access for 7 days</li>
+              <li>M-Pesa, Airtel, Bank, Card, or Crypto</li>
+              <li>Finish seamlessly in Telegram DM</li>
+            </ul>
+            <button
+              type="button"
+              class="btn btn-primary select-plan-btn"
+              data-plan="bronze"
+            >
+              Select Bronze
+            </button>
+          </article>
+
+          <article
+            class="plan-card plan-card--featured"
+            id="card-silver"
+            data-plan="silver"
+          >
+            <div class="popular-tag">Most Popular</div>
+            <div class="plan-header">
+              <h2>Silver</h2>
+              <span class="duration">1 Month</span>
+            </div>
+            <div class="price">
+              <span class="amount">Ksh 499</span>
+              <span class="alt-price"></span>
+            </div>
+            <ul class="features">
+              <li>Full member access for 30 days</li>
+              <li>M-Pesa, Airtel, Bank, Card, or Crypto</li>
+              <li>Best value for continuous access</li>
+            </ul>
+            <button
+              type="button"
+              class="btn btn-accent select-plan-btn"
+              data-plan="silver"
+            >
+              Select Silver
+            </button>
+          </article>
+        </section>
+
+        <section
+          id="checkoutDrawer"
+          class="checkout-drawer hidden"
+          aria-live="polite"
+        >
+          <div class="drawer-top">
+            <div>
+              <span class="drawer-label">Selected Plan</span>
+              <h2 id="selectedPlanHeading">Bronze — 1 week (7 Days)</h2>
+            </div>
+            <button
+              type="button"
+              id="closeDrawerBtn"
+              class="btn-close"
+              aria-label="Close checkout"
+            >
+              ✕
+            </button>
+          </div>
+
+          <form id="checkoutForm" class="mpesa-form" novalidate>
+            <label for="planDropdown">Plan Option</label>
+            <select id="planDropdown" class="field-input"></select>
+
+            <label for="paymentMethodDropdown">Payment Method</label>
+            <select id="paymentMethodDropdown" class="field-input">
+              <option value="mpesa">📱 M-Pesa</option>
+              <option value="airtel">📲 Airtel Money</option>
+              <option value="bank">🏦 Bank Transfer</option>
+              <option value="card">💳 Debit / Credit Card</option>
+              <option value="crypto">🪙 Crypto (USDT / BNB / POL)</option>
+            </select>
+
+            <div id="detailFieldWrap">
+              <label id="detailLabel" for="detailInput"
+                >M-Pesa Phone Number</label
+              >
+              <input
+                id="detailInput"
+                type="text"
+                class="field-input"
+                placeholder="0712345678 or 0112345678 or 254712345678"
+                autocomplete="tel"
+              />
+            </div>
+
+            <p id="formError" class="form-error hidden"></p>
+
+            <div class="form-actions">
+              <button type="submit" id="continueBotBtn" class="btn btn-accent">
+                Continue in Telegram Bot →
+              </button>
+              <button type="button" id="sendPushBtn" class="btn btn-primary">
+                Send &amp; Wait for Push
+              </button>
+            </div>
+          </form>
+
+          <div
+            id="pushStatusBox"
+            class="bot-prompt-box hidden"
+            aria-live="polite"
+          >
+            <p id="pushStatusTitle" class="prompt-title">
+              Waiting for payment confirmation...
+            </p>
+            <p id="pushStatusText" class="prompt-summary"></p>
+            <a
+              id="pushTelegramLink"
+              href="#"
+              class="btn btn-accent hidden"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open @Bells12_bot to Complete
+            </a>
+          </div>
+
+          <div id="botPromptBox" class="bot-prompt-box hidden">
+            <p class="prompt-title">Ready to complete in Telegram</p>
+            <p id="promptSummary" class="prompt-summary"></p>
+            <a
+              id="telegramDeepLink"
+              href="#"
+              class="btn btn-primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Bot &amp; Enter Prompt
+            </a>
+          </div>
+        </section>
+
+        <section class="actions-bar">
           <a
-            id="telegramDeepLink"
-            href="#"
-            class="btn btn-primary"
+            href="https://t.me/Bells12_bot?start=from_group"
+            class="btn btn-outline"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Open Bot &amp; Enter Prompt
+            Open @Bells12_bot in DM
           </a>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <section class="actions-bar">
-        <a
-          href="https://t.me/Bells12_bot?start=from_group"
-          class="btn btn-outline"
-          target="_blank"
-          rel="noopener noreferrer"
+      <!-- 3. VAULT PAGE (ADMIN VS USER) -->
+      <main id="page-vault" class="page-view">
+        <section class="hero compact-hero">
+          <span class="eyebrow" id="vaultRoleBadge">Member Vault — Locked</span>
+          <h1 id="vaultTitle">Content Vault</h1>
+          <p class="subtitle" id="vaultSubtitle">
+            Browse locked drops with a short preview. Tap Buy below any item to
+            launch the payment push-up.
+          </p>
+        </section>
+
+        <!-- ADMIN STUDIO (Visible only in Admin mode) -->
+        <section
+          id="adminVaultPanel"
+          class="admin-panel hidden"
+          aria-label="Admin Content Publisher"
         >
-          Open @Bells12_bot in DM
-        </a>
-      </section>
+          <div class="panel-header">
+            <div>
+              <span class="drawer-label">Admin Publishing Controls</span>
+              <h2>Post &amp; Price Vault Content</h2>
+            </div>
+            <button type="button" id="resetVaultBtn" class="btn-secondary-sm">
+              Reset Sample Items
+            </button>
+          </div>
+
+          <form id="adminVaultForm" class="admin-form" novalidate>
+            <div class="form-row-2">
+              <div>
+                <label for="vaultTitleInput">Content Title</label>
+                <input
+                  id="vaultTitleInput"
+                  type="text"
+                  class="field-input"
+                  placeholder="e.g., Weekly Market & Strategy Breakdown"
+                  required
+                />
+              </div>
+              <div>
+                <label for="vaultTypeSelect">Content Format</label>
+                <select id="vaultTypeSelect" class="field-input">
+                  <option value="Video">🎬 Video Drop</option>
+                  <option value="Guide">📘 Guide / Notes</option>
+                  <option value="Session">🎙️ Private Session</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="vaultPriceInput">Price</label>
+                <input
+                  id="vaultPriceInput"
+                  type="number"
+                  min="1"
+                  step="any"
+                  class="field-input"
+                  placeholder="e.g., 350 (KSh) or 5 (USD)"
+                  required
+                />
+              </div>
+              <div>
+                <label for="vaultPriceCurrency">Entered Price Currency</label>
+                <select id="vaultPriceCurrency" class="field-input">
+                  <option value="KES">KSh (KES)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="vaultPreviewInput"
+                >Short Preview (Shown Before Unlock)</label
+              >
+              <textarea
+                id="vaultPreviewInput"
+                rows="2"
+                class="field-input"
+                placeholder="Write a 1–2 sentence teaser preview for users..."
+                required
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="vaultMediaUrlInput"
+                >Preview / Media Thumbnail URL (Optional)</label
+              >
+              <input
+                id="vaultMediaUrlInput"
+                type="url"
+                class="field-input"
+                placeholder="https://... (uses styled locked preview if blank)"
+              />
+            </div>
+
+            <p id="vaultFormError" class="form-error hidden"></p>
+
+            <button type="submit" class="btn btn-accent">
+              Publish Locked Item to Vault
+            </button>
+          </form>
+        </section>
+
+        <!-- VAULT ITEMS GRID -->
+        <section
+          id="vaultGrid"
+          class="vault-grid"
+          aria-label="Vault Content Items"
+        ></section>
+      </main>
+
+      <!-- VAULT ITEM PAYMENT PUSH-UP MODAL -->
+      <div
+        id="vaultPushModal"
+        class="modal-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalItemTitle"
+      >
+        <div class="modal-card">
+          <div class="drawer-top">
+            <div>
+              <span class="drawer-label">Vault Payment Push-Up</span>
+              <h2 id="modalItemTitle">Unlock Content</h2>
+            </div>
+            <button
+              type="button"
+              id="closePushModalBtn"
+              class="btn-close"
+              aria-label="Close payment push-up"
+            >
+              ✕
+            </button>
+          </div>
+
+          <p id="modalPriceSummary" class="modal-price"></p>
+          <p id="modalPreviewSummary" class="prompt-summary"></p>
+
+          <form id="vaultPushForm" class="mpesa-form" novalidate>
+            <label for="vaultPayMethod">Payment Method</label>
+            <select id="vaultPayMethod" class="field-input">
+              <option value="mpesa">📱 M-Pesa STK Push</option>
+              <option value="airtel">📲 Airtel Money Push</option>
+              <option value="card">💳 Card</option>
+              <option value="crypto">🪙 Crypto</option>
+            </select>
+
+            <label id="vaultPayDetailLabel" for="vaultPayDetailInput"
+              >Phone Number</label
+            >
+            <input
+              id="vaultPayDetailInput"
+              type="text"
+              class="field-input"
+              placeholder="0712345678 or 0112345678 or 254712345678"
+            />
+
+            <p id="vaultPushError" class="form-error hidden"></p>
+
+            <button
+              type="submit"
+              id="triggerVaultPushBtn"
+              class="btn btn-primary"
+            >
+              Send Payment Push
+            </button>
+          </form>
+
+          <div
+            id="vaultPushFeedback"
+            class="bot-prompt-box hidden"
+            aria-live="polite"
+          >
+            <p id="vaultPushStatusTitle" class="prompt-title">Push sent...</p>
+            <p id="vaultPushStatusDesc" class="prompt-summary"></p>
+            <a
+              id="vaultBotFallbackLink"
+              href="#"
+              class="btn btn-accent hidden"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Continue in @Bells12_bot
+            </a>
+          </div>
+        </div>
+      </div>
 
       <footer class="footer-note">
-        <p>
-          Select your preferred payment method to continue in Telegram DM.
-          Please keep testing and usage aligned with Telegram and payment
-          provider acceptable-use policies.
+        <p id="rateFooterText">
+          MWANDA COMMUNITY • Conversion rate: 1 USD ≈ 129 KSh (adjustable in
+          app.js).
         </p>
       </footer>
-    </main>
+    </div>
 
     <script src="app.js"></script>
   </body>
 </html>
+```[cite: 8]

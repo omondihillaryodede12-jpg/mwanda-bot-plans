@@ -27,36 +27,67 @@ const PAYMENT_OPTIONS = {
     key: "mpesa",
     label: "M-Pesa",
     requiresPhone: true,
+    requiresReference: false,
     fieldLabel: "M-Pesa Phone Number",
     placeholder: "0712345678 or 0112345678 or 254712345678",
+    instructionsTitle: "M-Pesa STK Push",
+    instructions:
+      "Enter your Safaricom M-Pesa number below to trigger a payment prompt or open @Bells12_bot to pay.",
   },
   airtel: {
     key: "airtel",
     label: "Airtel Money",
     requiresPhone: true,
+    requiresReference: false,
     fieldLabel: "Airtel Money Phone Number",
     placeholder: "0712345678 or 0112345678 or 254712345678",
+    instructionsTitle: "Airtel Money Push",
+    instructions:
+      "Enter your Airtel Money number below to initiate a prompt or open @Bells12_bot to complete payment.",
   },
   bank: {
     key: "bank",
     label: "Bank Transfer",
     requiresPhone: false,
-    fieldLabel: "Optional Reference / Note",
-    placeholder: "Optional: your name or bank reference",
+    requiresReference: true,
+    fieldLabel: "Bank Transfer Reference / Sender Name",
+    placeholder: "e.g. EQ-984312 or John Kamau",
+    instructionsTitle: "Bank Transfer Details (No Auto Pop-Up — Send Manually)",
+    instructions: [
+      "Bank: Equity Bank Kenya",
+      "Account Name: MWANDA COMMUNITY",
+      "Account Number: YOUR_BANK_ACCOUNT_NUMBER",
+      "1. Transfer the exact plan amount in your banking app or branch.",
+      "2. Enter your bank reference or sender name below.",
+      "3. Click Continue in Telegram Bot to submit for verification.",
+    ].join("\n"),
   },
   card: {
     key: "card",
     label: "Card",
     requiresPhone: false,
-    fieldLabel: "Optional Reference / Note",
-    placeholder: "Optional: checkout note",
+    requiresReference: false,
+    fieldLabel: "Cardholder Name / Receipt Note (Optional)",
+    placeholder: "Optional: your name or card note",
+    instructionsTitle: "Card Checkout via Telegram Bot",
+    instructions:
+      "Card payments do not trigger a direct bank pop-up from this form. Tap Continue in Telegram Bot below to get your card payment link.",
   },
   crypto: {
     key: "crypto",
     label: "Crypto",
     requiresPhone: false,
-    fieldLabel: "Optional Network / Asset (e.g. USDT, BNB, POL)",
-    placeholder: "Optional: USDT / BNB / POL",
+    requiresReference: true,
+    fieldLabel: "Crypto Transaction Hash (TXID)",
+    placeholder: "Paste TXID (e.g. 0x... or network transfer hash)",
+    instructionsTitle: "Crypto Transfer Details (No Auto Pop-Up — Send From Wallet)",
+    instructions: [
+      "Supported Assets: USDT / BNB / POL (BEP20 or Polygon)",
+      "Wallet Address: YOUR_CRYPTO_WALLET_ADDRESS",
+      "1. Send the exact USD equivalent from your wallet/exchange on a supported network.",
+      "2. Paste your Transaction Hash (TXID) below.",
+      "3. Click Continue in Telegram Bot to confirm your TXID.",
+    ].join("\n"),
   },
 };
 
@@ -92,6 +123,14 @@ const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 const selectedPlanHeading = document.getElementById("selectedPlanHeading");
 const planDropdown = document.getElementById("planDropdown");
 const paymentMethodDropdown = document.getElementById("paymentMethodDropdown");
+const paymentInstructionsBox = document.getElementById("paymentInstructionsBox");
+const paymentInstructionsTitle = document.getElementById(
+  "paymentInstructionsTitle"
+);
+const paymentInstructionsText = document.getElementById(
+  "paymentInstructionsText"
+);
+const copyPaymentDetailsBtn = document.getElementById("copyPaymentDetailsBtn");
 const detailLabel = document.getElementById("detailLabel");
 const detailInput = document.getElementById("detailInput");
 const checkoutForm = document.getElementById("checkoutForm");
@@ -185,6 +224,22 @@ document.addEventListener("contextmenu", (e) => {
     e.preventDefault();
   }
 });
+
+if (copyPaymentDetailsBtn && paymentInstructionsText) {
+  copyPaymentDetailsBtn.addEventListener("click", async () => {
+    const textToCopy = paymentInstructionsText.textContent || "";
+    if (!textToCopy) return;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      copyPaymentDetailsBtn.textContent = "Copied!";
+      setTimeout(() => {
+        copyPaymentDetailsBtn.textContent = "Copy Details";
+      }, 1800);
+    } catch {
+      copyPaymentDetailsBtn.textContent = "Copy failed";
+    }
+  });
+}
 
 function generateSingleUseCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -565,6 +620,11 @@ function buildCheckoutPayload() {
     }
     detailSegment = `_${normalizedPhone}`;
     summaryDetail = `${method.label} (+${normalizedPhone})`;
+  } else if (method.requiresReference && !rawDetail) {
+    formError.textContent = `Please enter your ${method.fieldLabel.toLowerCase()} after initiating your ${method.label.toLowerCase()}.`;
+    formError.classList.remove("hidden");
+    if (detailInput) detailInput.focus();
+    return null;
   } else if (rawDetail) {
     const cleaned = sanitizePayloadSegment(rawDetail);
     if (cleaned) {
@@ -599,6 +659,18 @@ function syncCheckoutUI() {
   selectedPlanHeading.textContent = `${plan.title} (${plan.duration}) — ${price.combined} • ${method.label}`;
   detailLabel.textContent = method.fieldLabel;
   detailInput.placeholder = method.placeholder;
+  detailInput.type = method.requiresPhone ? "tel" : "text";
+  detailInput.autocomplete = method.requiresPhone ? "tel" : "off";
+
+  if (
+    paymentInstructionsBox &&
+    paymentInstructionsTitle &&
+    paymentInstructionsText
+  ) {
+    paymentInstructionsTitle.textContent = `${method.instructionsTitle} — ${price.combined}`;
+    paymentInstructionsText.textContent = method.instructions;
+    paymentInstructionsBox.classList.remove("hidden");
+  }
 
   planCards.forEach((card) => {
     card.classList.toggle("plan-card--selected", card.id === `card-${plan.key}`);

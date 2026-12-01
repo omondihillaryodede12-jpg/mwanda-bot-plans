@@ -250,13 +250,29 @@
               <option value="crypto">🪙 Crypto (USDT / BNB / POL)</option>
             </select>
 
+            <div id="paymentInstructionsBox" class="bot-prompt-box hidden">
+              <div class="drawer-top">
+                <p id="paymentInstructionsTitle" class="prompt-title">
+                  Payment Details
+                </p>
+                <button
+                  type="button"
+                  id="copyPaymentDetailsBtn"
+                  class="btn-secondary-sm"
+                >
+                  Copy Details
+                </button>
+              </div>
+              <pre id="paymentInstructionsText" class="prompt-summary"></pre>
+            </div>
+
             <div id="detailFieldWrap">
               <label id="detailLabel" for="detailInput"
                 >M-Pesa Phone Number</label
               >
               <input
                 id="detailInput"
-                type="text"
+                type="tel"
                 class="field-input"
                 placeholder="0712345678 or 0112345678 or 254712345678"
                 autocomplete="tel"

@@ -1,7 +1,7 @@
 const BOT_USERNAME = "Bells12_bot";
 const USD_TO_KES_RATE = 129;
 const AD_FEE_KES = 20;
-const ADMIN_PIN = "9481";
+const ADMIN_PIN = "Mwanda121";
 const VAULT_STORAGE_KEY = "mwanda_vault_items_v3";
 const VAULT_USED_CODES_KEY = "mwanda_vault_used_codes_v1";
 

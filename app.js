@@ -2,8 +2,8 @@ const BOT_USERNAME = "Bells12_bot";
 const USD_TO_KES_RATE = 129;
 const AD_FEE_KES = 20;
 const ADMIN_PIN = "2026";
-const VAULT_STORAGE_KEY = "mwanda_vault_items_v2";
-const VAULT_VERIFIED_KEY = "mwanda_vault_verified_v1";
+const VAULT_STORAGE_KEY = "mwanda_vault_items_v3";
+const VAULT_USED_CODES_KEY = "mwanda_vault_used_codes_v1";
 
 const DEFAULT_VAULT_ITEMS = [];
 
@@ -63,7 +63,8 @@ const PAYMENT_OPTIONS = {
 let currentCurrency = "USD";
 let isAdminMode = false;
 let vaultItems = loadVaultItems();
-let verifiedVaultIds = loadVerifiedVaultIds();
+let usedAccessCodes = loadUsedAccessCodes();
+let unlockedSessions = new Map();
 let activeVaultPushItem = null;
 let pushTimer = null;
 let vaultPushTimer = null;
@@ -72,8 +73,6 @@ let adPushTimer = null;
 const params = new URLSearchParams(window.location.search);
 const tgUserId = params.get("user_id");
 const requestedPage = params.get("page");
-const botIssuedCodeParam = (params.get("code") || "").trim().toUpperCase();
-const botIssuedItemParam = (params.get("item") || "").trim();
 
 const tgUserBadge = document.getElementById("tgUserBadge");
 const currencySelect = document.getElementById("currencySelect");
@@ -140,8 +139,13 @@ const vaultPriceInput = document.getElementById("vaultPriceInput");
 const vaultPriceCurrency = document.getElementById("vaultPriceCurrency");
 const vaultPreviewInput = document.getElementById("vaultPreviewInput");
 const vaultMediaUrlInput = document.getElementById("vaultMediaUrlInput");
+const vaultVideoFileInput = document.getElementById("vaultVideoFileInput");
 const vaultVideoUrlInput = document.getElementById("vaultVideoUrlInput");
-const vaultAccessCodeInput = document.getElementById("vaultAccessCodeInput");
+const vaultUserCountInput = document.getElementById("vaultUserCountInput");
+const vaultGeneratedCodesPreview = document.getElementById(
+  "vaultGeneratedCodesPreview"
+);
+const regenerateCodesBtn = document.getElementById("regenerateCodesBtn");
 const vaultFormError = document.getElementById("vaultFormError");
 const clearVaultBtn = document.getElementById("clearVaultBtn");
 const vaultGrid = document.getElementById("vaultGrid");
@@ -182,6 +186,51 @@ document.addEventListener("contextmenu", (e) => {
   }
 });
 
+function generateSingleUseCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let token = "";
+  for (let i = 0; i < 8; i += 1) {
+    token += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `MW-${token.slice(0, 4)}-${token.slice(4)}`;
+}
+
+function generateUniqueCodesBatch(count) {
+  const safeCount = Math.max(1, Math.min(200, Number(count) || 5));
+  const codes = [];
+  const seen = new Set(usedAccessCodes);
+
+  vaultItems.forEach((item) => {
+    (item.userCodes || []).forEach((entry) => {
+      if (entry && entry.code) seen.add(entry.code.toUpperCase());
+    });
+  });
+
+  while (codes.length < safeCount) {
+    const candidate = generateSingleUseCode();
+    if (!seen.has(candidate)) {
+      seen.add(candidate);
+      codes.push(candidate);
+    }
+  }
+  return codes;
+}
+
+function refreshDraftCodesPreview() {
+  if (!vaultGeneratedCodesPreview) return;
+  const count = vaultUserCountInput ? Number(vaultUserCountInput.value) || 5 : 5;
+  const batch = generateUniqueCodesBatch(count);
+  vaultGeneratedCodesPreview.value = batch.join(", ");
+}
+
+if (regenerateCodesBtn) {
+  regenerateCodesBtn.addEventListener("click", refreshDraftCodesPreview);
+}
+if (vaultUserCountInput) {
+  vaultUserCountInput.addEventListener("change", refreshDraftCodesPreview);
+}
+refreshDraftCodesPreview();
+
 function loadVaultItems() {
   try {
     const raw = localStorage.getItem(VAULT_STORAGE_KEY);
@@ -197,25 +246,29 @@ function saveVaultItems() {
   try {
     localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(vaultItems));
   } catch {
-    // Ignore storage issues
+    vaultFormError.textContent =
+      "Note: Large video is active in this browser session. For permanent storage across reloads, use a smaller clip or upload to a host/URL.";
+    vaultFormError.classList.remove("hidden");
   }
 }
 
-function loadVerifiedVaultIds() {
+function loadUsedAccessCodes() {
   try {
-    const raw = sessionStorage.getItem(VAULT_VERIFIED_KEY);
+    const raw = localStorage.getItem(VAULT_USED_CODES_KEY);
     const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr : []);
+    return new Set(
+      Array.isArray(arr) ? arr.map((c) => String(c).toUpperCase()) : []
+    );
   } catch {
     return new Set();
   }
 }
 
-function saveVerifiedVaultIds() {
+function saveUsedAccessCodes() {
   try {
-    sessionStorage.setItem(
-      VAULT_VERIFIED_KEY,
-      JSON.stringify([...verifiedVaultIds])
+    localStorage.setItem(
+      VAULT_USED_CODES_KEY,
+      JSON.stringify([...usedAccessCodes])
     );
   } catch {
     // Ignore storage issues
@@ -320,8 +373,8 @@ function syncRoleAppearance() {
   }
   if (vaultRoleBadge) {
     vaultRoleBadge.textContent = isAdminMode
-      ? "Admin Mode — Publish & Price Content"
-      : "Strict Rule: Bot Access Code Required";
+      ? "Admin Mode — Single-Use Codes & Local Video Upload"
+      : "Strict Rule: Single-Use Bot Access Code Required";
   }
   if (vaultTitle) {
     vaultTitle.textContent = isAdminMode
@@ -330,8 +383,8 @@ function syncRoleAppearance() {
   }
   if (vaultSubtitle) {
     vaultSubtitle.textContent = isAdminMode
-      ? "Publish locked vault items with prices, video URLs, and bot-issued access codes."
-      : "Strict Rule: Every item stays locked until you paste the exact access code sent to your Telegram DM in the box below the video.";
+      ? "Choose a video from your PC or enter a video URL, and generate unique single-use codes per user."
+      : "Strict Rule: Every item stays locked until you paste a unique, unused access code below the video. Once verified, that code cannot be used again.";
   }
   renderVault();
 }
@@ -344,6 +397,7 @@ roleToggleBtn.addEventListener("click", () => {
       return;
     }
     isAdminMode = true;
+    refreshDraftCodesPreview();
   } else {
     isAdminMode = false;
   }
@@ -410,7 +464,7 @@ if (sendAdPushBtn) {
     if (!payInfo) return;
 
     const feeFormatted = formatPriceDual(AD_FEE_KES);
-    const botUrl = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payInfo.payload)}`;
+    const botUrl = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payInfo.payload)}`;
 
     sendAdPushBtn.disabled = true;
     sendAdPushBtn.textContent = "Sending push...";
@@ -471,7 +525,7 @@ if (adComposerForm) {
     adTemplateOutput.textContent = formattedTemplate;
     adBotCommandOutput.textContent = botCommand;
     adBotOpenLink.textContent = `Open @Bells12_bot (${payInfo.summary})`;
-    adBotOpenLink.href = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payInfo.payload)}`;
+    adBotOpenLink.href = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payInfo.payload)}`;
     adTemplatePreviewBox.classList.remove("hidden");
   });
 }
@@ -505,7 +559,7 @@ function buildCheckoutPayload() {
 
   formError.classList.add("hidden");
   const payload = `plan_${plan.key}_${method.key}${detailSegment}`;
-  const deepLink = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
+  const deepLink = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
   return { plan, method, summaryDetail, deepLink };
 }
 
@@ -607,6 +661,15 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Could not read selected file."));
+    reader.readAsDataURL(file);
+  });
+}
+
 function renderVault() {
   if (!vaultGrid) return;
   if (!vaultItems.length) {
@@ -617,28 +680,29 @@ function renderVault() {
   vaultGrid.innerHTML = vaultItems
     .map((item) => {
       const price = formatPriceDual(item.priceKes);
-      const hasValidConfiguredCode = Boolean(
-        (item.accessCode || "").trim().length > 0
-      );
-      const isUnlocked =
-        verifiedVaultIds.has(item.id) && hasValidConfiguredCode;
+      const activeSession = unlockedSessions.get(item.id);
+      const isUnlocked = Boolean(activeSession);
       const stageClass = isUnlocked ? "" : "is-blurred";
       const lockLabel = isUnlocked
-        ? "✅ Code Verified — Unlocked"
-        : "🔒 Strict Lock — Paste Bot Code Below";
+        ? `✅ Single-Use Code (${activeSession.code}) Consumed`
+        : "🔒 Strict Lock — Single-Use Code Required";
+
+      const videoSource = isUnlocked
+        ? item.videoDataUrl || item.videoUrl || ""
+        : "";
 
       let mediaContentHtml;
-      if (isUnlocked && item.videoUrl) {
+      if (isUnlocked && videoSource) {
         mediaContentHtml = `
           <div class="protected-video-wrap" oncontextmenu="return false;">
             <video
-              src="${escapeHtml(item.videoUrl)}"
+              src="${escapeHtml(videoSource)}"
               controls
               playsinline
               controlsList="nodownload noplaybackrate"
               disablePictureInPicture
             ></video>
-            <div class="video-watermark">MWANDA • ID:${escapeHtml(tgUserId || "USER")} • ${escapeHtml(item.accessCode)}</div>
+            <div class="video-watermark">MWANDA • ${escapeHtml(activeSession.code)}</div>
           </div>
         `;
       } else if (item.mediaUrl) {
@@ -647,24 +711,22 @@ function renderVault() {
         mediaContentHtml = `<div class="vault-placeholder-art">${escapeHtml(item.format)} • ${escapeHtml(item.title)}</div>`;
       }
 
-      const prefillCode =
-        botIssuedItemParam === item.id && botIssuedCodeParam
-          ? botIssuedCodeParam
-          : "";
+      const remainingCodesCount = (item.userCodes || []).filter(
+        (c) => !c.used && !usedAccessCodes.has(String(c.code).toUpperCase())
+      ).length;
 
       const codeBoxHtml = !isUnlocked
         ? `
           <div class="vault-code-box">
             <label class="code-label" for="code-input-${escapeHtml(item.id)}">
-              Strict Verification: Paste Bot Access Code Below Video
+              Paste Unique Single-Use Code Below Video (${remainingCodesCount} unused left)
             </label>
             <div class="code-input-row">
               <input
                 id="code-input-${escapeHtml(item.id)}"
                 type="text"
                 class="field-input code-field"
-                placeholder="Paste code from Telegram DM"
-                value="${escapeHtml(prefillCode)}"
+                placeholder="e.g. MW-8492-X7KP"
                 autocomplete="off"
               />
               <button
@@ -678,13 +740,29 @@ function renderVault() {
             <p class="code-feedback hidden" id="code-msg-${escapeHtml(item.id)}"></p>
           </div>
         `
-        : `<p class="verified-note">Bot access code verified. Playback unlocked.</p>`;
+        : `<p class="verified-note">Code <strong>${escapeHtml(activeSession.code)}</strong> verified and permanently burned so it cannot be reused.</p>`;
 
-      const adminControls = isAdminMode
-        ? `<div class="admin-card-actions">
-             <button type="button" class="btn-delete-sm" data-delete-id="${escapeHtml(item.id)}">
-               Delete Item
-             </button>
+      const adminCodeList = isAdminMode
+        ? `<div class="vault-code-box">
+             <span class="code-label">Generated Per-User Codes (Click to Add +1 New Single-Use Code):</span>
+             <p class="prompt-summary">${
+               (item.userCodes || [])
+                 .map((entry) => {
+                   const burned =
+                     entry.used ||
+                     usedAccessCodes.has(String(entry.code).toUpperCase());
+                   return `${entry.code} [${burned ? "USED" : "UNUSED"}]`;
+                 })
+                 .join(" • ") || "None"
+             }</p>
+             <div class="admin-card-actions">
+               <button type="button" class="btn-secondary-sm" data-add-code-id="${escapeHtml(item.id)}">
+                 + Generate 1 More Code
+               </button>
+               <button type="button" class="btn-delete-sm" data-delete-id="${escapeHtml(item.id)}">
+                 Delete Item
+               </button>
+             </div>
            </div>`
         : "";
 
@@ -710,7 +788,7 @@ function renderVault() {
               Buy ${price.primary} — Payment Push
             </button>
             ${codeBoxHtml}
-            ${adminControls}
+            ${adminCodeList}
           </div>
         </article>
       `;
@@ -733,28 +811,60 @@ function renderVault() {
       if (!item || !inputEl) return;
 
       const enteredCode = inputEl.value.trim().toUpperCase();
-      const expectedCode = (item.accessCode || "").trim().toUpperCase();
-
       if (!enteredCode) {
         if (msgEl) {
-          msgEl.textContent =
-            "Strict rule: You must paste the access code sent to your Telegram DM.";
+          msgEl.textContent = "Enter your unique access code to unlock.";
           msgEl.classList.remove("hidden");
         }
         return;
       }
 
-      if (!expectedCode || enteredCode !== expectedCode) {
+      if (usedAccessCodes.has(enteredCode)) {
         if (msgEl) {
           msgEl.textContent =
-            "Access denied: Code does not match a bot-issued code for this item.";
+            "This code has already been used and cannot be used twice.";
           msgEl.classList.remove("hidden");
         }
         return;
       }
 
-      verifiedVaultIds.add(itemId);
-      saveVerifiedVaultIds();
+      const pool = Array.isArray(item.userCodes) ? item.userCodes : [];
+      const matchEntry = pool.find(
+        (entry) => String(entry.code || "").toUpperCase() === enteredCode
+      );
+
+      if (!matchEntry || matchEntry.used) {
+        if (msgEl) {
+          msgEl.textContent =
+            "Invalid or already-consumed code for this content.";
+          msgEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      matchEntry.used = true;
+      matchEntry.usedAt = new Date().toISOString();
+      usedAccessCodes.add(enteredCode);
+      saveUsedAccessCodes();
+      saveVaultItems();
+
+      unlockedSessions.set(itemId, {
+        code: enteredCode,
+        videoSrc: item.videoDataUrl || item.videoUrl || "",
+      });
+      renderVault();
+    });
+  });
+
+  vaultGrid.querySelectorAll("[data-add-code-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const itemId = btn.dataset.addCodeId;
+      const item = vaultItems.find((i) => i.id === itemId);
+      if (!item) return;
+      const [newCode] = generateUniqueCodesBatch(1);
+      item.userCodes = item.userCodes || [];
+      item.userCodes.push({ code: newCode, used: false });
+      saveVaultItems();
       renderVault();
     });
   });
@@ -762,15 +872,14 @@ function renderVault() {
   vaultGrid.querySelectorAll(".btn-delete-sm").forEach((btn) => {
     btn.addEventListener("click", () => {
       vaultItems = vaultItems.filter((i) => i.id !== btn.dataset.deleteId);
-      verifiedVaultIds.delete(btn.dataset.deleteId);
+      unlockedSessions.delete(btn.dataset.deleteId);
       saveVaultItems();
-      saveVerifiedVaultIds();
       renderVault();
     });
   });
 }
 
-adminVaultForm.addEventListener("submit", (e) => {
+adminVaultForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const title = vaultTitleInput.value.trim();
   const format = vaultTypeSelect.value;
@@ -779,7 +888,10 @@ adminVaultForm.addEventListener("submit", (e) => {
   const preview = vaultPreviewInput.value.trim();
   const mediaUrl = vaultMediaUrlInput.value.trim();
   const videoUrl = vaultVideoUrlInput.value.trim();
-  const accessCode = vaultAccessCodeInput.value.trim().toUpperCase();
+  const chosenFile =
+    vaultVideoFileInput && vaultVideoFileInput.files
+      ? vaultVideoFileInput.files[0]
+      : null;
 
   if (!title || !preview || Number.isNaN(rawPrice) || rawPrice <= 0) {
     vaultFormError.textContent =
@@ -788,11 +900,33 @@ adminVaultForm.addEventListener("submit", (e) => {
     return;
   }
 
+  let videoDataUrl = "";
+  if (chosenFile) {
+    try {
+      videoDataUrl = await readFileAsDataUrl(chosenFile);
+    } catch {
+      vaultFormError.textContent = "Could not read the selected video file.";
+      vaultFormError.classList.remove("hidden");
+      return;
+    }
+  }
+
   vaultFormError.classList.add("hidden");
   const priceKes =
     inputCurr === "USD" ? usdToKes(rawPrice) : Math.round(rawPrice);
 
-  vaultItems.unshift({
+  const previewCodes = (vaultGeneratedCodesPreview.value || "")
+    .split(",")
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+
+  const count = vaultUserCountInput ? Number(vaultUserCountInput.value) || 5 : 5;
+  const freshCodes =
+    previewCodes.length >= count
+      ? previewCodes.slice(0, count)
+      : generateUniqueCodesBatch(count);
+
+  const newItem = {
     id: `vault-${Date.now()}`,
     title,
     format,
@@ -800,18 +934,23 @@ adminVaultForm.addEventListener("submit", (e) => {
     preview,
     mediaUrl,
     videoUrl,
-    accessCode,
-  });
+    videoDataUrl,
+    videoFileName: chosenFile ? chosenFile.name : "",
+    userCodes: freshCodes.map((code) => ({ code, used: false })),
+  };
+
+  vaultItems.unshift(newItem);
   saveVaultItems();
   renderVault();
   adminVaultForm.reset();
+  if (vaultUserCountInput) vaultUserCountInput.value = "5";
+  refreshDraftCodesPreview();
 });
 
 clearVaultBtn.addEventListener("click", () => {
   vaultItems = [];
-  verifiedVaultIds.clear();
+  unlockedSessions.clear();
   saveVaultItems();
-  saveVerifiedVaultIds();
   renderVault();
 });
 
@@ -895,20 +1034,20 @@ vaultPushForm.addEventListener("submit", (e) => {
   triggerVaultPushBtn.textContent = "Sending push...";
 
   const payload = `vault_${activeVaultPushItem.id}_${method}${detailSegment}`;
-  const deepLink = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
+  const deepLink = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
   const price = formatPriceDual(activeVaultPushItem.priceKes);
 
   vaultBotFallbackLink.href = deepLink;
   vaultBotFallbackLink.classList.add("hidden");
   vaultPushStatusTitle.textContent = "Payment push sent...";
-  vaultPushStatusDesc.textContent = `Awaiting confirmation for "${activeVaultPushItem.title}" (${price.combined}) via ${summaryDetail}. After payment, the bot sends your unlock code in Telegram DM.`;
+  vaultPushStatusDesc.textContent = `Awaiting confirmation for "${activeVaultPushItem.title}" (${price.combined}) via ${summaryDetail}. After payment, the bot sends your single-use unlock code in Telegram DM.`;
   vaultPushFeedback.classList.remove("hidden");
 
   vaultPushTimer = setTimeout(() => {
     triggerVaultPushBtn.disabled = false;
     triggerVaultPushBtn.textContent = "Send Payment Push";
     vaultPushStatusTitle.textContent = "Continue in Telegram DM";
-    vaultPushStatusDesc.textContent = `Complete payment in @${BOT_USERNAME} to receive your unlock code in DM.`;
+    vaultPushStatusDesc.textContent = `Complete payment in @${BOT_USERNAME} to receive your single-use unlock code in DM.`;
     vaultBotFallbackLink.classList.remove("hidden");
   }, 2500);
 });

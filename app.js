@@ -1,7 +1,11 @@
 const BOT_USERNAME = "Bells12_bot";
-const USD_TO_KES_RATE = 129; // Update as needed or fetch from a live FX endpoint
-const ADMIN_PIN = "2026"; // Change to your preferred admin PIN
-const VAULT_STORAGE_KEY = "mwanda_vault_items_v1";
+const USD_TO_KES_RATE = 129;
+const AD_FEE_KES = 20;
+const ADMIN_PIN = "2026";
+const VAULT_STORAGE_KEY = "mwanda_vault_items_v2";
+const VAULT_VERIFIED_KEY = "mwanda_vault_verified_v1";
+
+const DEFAULT_VAULT_ITEMS = [];
 
 const PLAN_DETAILS = {
   bronze: {
@@ -56,37 +60,20 @@ const PAYMENT_OPTIONS = {
   },
 };
 
-const DEFAULT_VAULT_ITEMS = [
-  {
-    id: "vault-1",
-    title: "Private Breakdown Video: Execution & Systems",
-    format: "Video",
-    priceKes: 350,
-    preview:
-      "Short preview: Watch the full walkthrough on structuring workflows and keeping momentum without burnout.",
-    mediaUrl: "",
-  },
-  {
-    id: "vault-2",
-    title: "Community Playbook & Checklists",
-    format: "Guide",
-    priceKes: 650,
-    preview:
-      "Short preview: Actionable templates, decision checklists, and step-by-step notes for members.",
-    mediaUrl: "",
-  },
-];
-
-let currentCurrency = "KES";
+let currentCurrency = "USD";
 let isAdminMode = false;
 let vaultItems = loadVaultItems();
+let verifiedVaultIds = loadVerifiedVaultIds();
 let activeVaultPushItem = null;
 let pushTimer = null;
 let vaultPushTimer = null;
+let adPushTimer = null;
 
 const params = new URLSearchParams(window.location.search);
 const tgUserId = params.get("user_id");
 const requestedPage = params.get("page");
+const botIssuedCodeParam = (params.get("code") || "").trim().toUpperCase();
+const botIssuedItemParam = (params.get("item") || "").trim();
 
 const tgUserBadge = document.getElementById("tgUserBadge");
 const currencySelect = document.getElementById("currencySelect");
@@ -96,10 +83,11 @@ const jumpButtons = document.querySelectorAll(".jump-page-btn");
 const pageViews = {
   home: document.getElementById("page-home"),
   payments: document.getElementById("page-payments"),
+  advertise: document.getElementById("page-advertise"),
   vault: document.getElementById("page-vault"),
 };
 
-// Payment section elements
+// Payment elements
 const drawer = document.getElementById("checkoutDrawer");
 const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 const selectedPlanHeading = document.getElementById("selectedPlanHeading");
@@ -120,6 +108,26 @@ const pushTelegramLink = document.getElementById("pushTelegramLink");
 const planCards = document.querySelectorAll(".plan-card");
 const selectButtons = document.querySelectorAll(".select-plan-btn");
 
+// Advertisement section elements
+const adFeeHeading = document.getElementById("adFeeHeading");
+const adComposerForm = document.getElementById("adComposerForm");
+const adPayMethod = document.getElementById("adPayMethod");
+const adPayDetailLabel = document.getElementById("adPayDetailLabel");
+const adPayDetailInput = document.getElementById("adPayDetailInput");
+const adHeadlineInput = document.getElementById("adHeadlineInput");
+const adDetailsInput = document.getElementById("adDetailsInput");
+const adContactInput = document.getElementById("adContactInput");
+const adFormError = document.getElementById("adFormError");
+const sendAdPushBtn = document.getElementById("sendAdPushBtn");
+const adPushFeedbackBox = document.getElementById("adPushFeedbackBox");
+const adPushStatusTitle = document.getElementById("adPushStatusTitle");
+const adPushStatusDesc = document.getElementById("adPushStatusDesc");
+const adPushBotLink = document.getElementById("adPushBotLink");
+const adTemplatePreviewBox = document.getElementById("adTemplatePreviewBox");
+const adTemplateOutput = document.getElementById("adTemplateOutput");
+const adBotCommandOutput = document.getElementById("adBotCommandOutput");
+const adBotOpenLink = document.getElementById("adBotOpenLink");
+
 // Vault & Admin elements
 const vaultRoleBadge = document.getElementById("vaultRoleBadge");
 const vaultTitle = document.getElementById("vaultTitle");
@@ -132,8 +140,10 @@ const vaultPriceInput = document.getElementById("vaultPriceInput");
 const vaultPriceCurrency = document.getElementById("vaultPriceCurrency");
 const vaultPreviewInput = document.getElementById("vaultPreviewInput");
 const vaultMediaUrlInput = document.getElementById("vaultMediaUrlInput");
+const vaultVideoUrlInput = document.getElementById("vaultVideoUrlInput");
+const vaultAccessCodeInput = document.getElementById("vaultAccessCodeInput");
 const vaultFormError = document.getElementById("vaultFormError");
-const resetVaultBtn = document.getElementById("resetVaultBtn");
+const clearVaultBtn = document.getElementById("clearVaultBtn");
 const vaultGrid = document.getElementById("vaultGrid");
 const rateFooterText = document.getElementById("rateFooterText");
 
@@ -159,14 +169,25 @@ if (tgUserId && /^\d+$/.test(tgUserId)) {
   tgUserBadge.classList.remove("hidden");
 }
 
+if (currencySelect) {
+  currencySelect.value = currentCurrency;
+}
+
+document.addEventListener("contextmenu", (e) => {
+  if (
+    e.target.closest(".vault-media-stage") ||
+    e.target.closest(".protected-video-wrap")
+  ) {
+    e.preventDefault();
+  }
+});
+
 function loadVaultItems() {
   try {
     const raw = localStorage.getItem(VAULT_STORAGE_KEY);
     if (!raw) return [...DEFAULT_VAULT_ITEMS];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length
-      ? parsed
-      : [...DEFAULT_VAULT_ITEMS];
+    return Array.isArray(parsed) ? parsed : [...DEFAULT_VAULT_ITEMS];
   } catch {
     return [...DEFAULT_VAULT_ITEMS];
   }
@@ -176,7 +197,28 @@ function saveVaultItems() {
   try {
     localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(vaultItems));
   } catch {
-    // Ignore storage quota issues
+    // Ignore storage issues
+  }
+}
+
+function loadVerifiedVaultIds() {
+  try {
+    const raw = sessionStorage.getItem(VAULT_VERIFIED_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveVerifiedVaultIds() {
+  try {
+    sessionStorage.setItem(
+      VAULT_VERIFIED_KEY,
+      JSON.stringify([...verifiedVaultIds])
+    );
+  } catch {
+    // Ignore storage issues
   }
 }
 
@@ -188,18 +230,14 @@ function usdToKes(usdAmount) {
   return Math.round(Number(usdAmount) * USD_TO_KES_RATE);
 }
 
+// Dollars on top, KSh below it
 function formatPriceDual(kesAmount) {
   const kesNum = Math.round(Number(kesAmount) || 0);
   const usdNum = kesToUsd(kesNum).toFixed(2);
-  if (currentCurrency === "USD") {
-    return {
-      primary: `$${usdNum}`,
-      secondary: `≈ Ksh ${kesNum.toLocaleString()}`,
-    };
-  }
   return {
-    primary: `Ksh ${kesNum.toLocaleString()}`,
-    secondary: `≈ $${usdNum}`,
+    primary: `$${usdNum}`,
+    secondary: `Ksh ${kesNum.toLocaleString()}`,
+    combined: `$${usdNum} • Ksh ${kesNum.toLocaleString()}`,
   };
 }
 
@@ -238,19 +276,27 @@ function refreshCurrencyDisplays() {
     }
   });
 
+  const feeFormatted = formatPriceDual(AD_FEE_KES);
+  if (adFeeHeading) {
+    adFeeHeading.textContent = `${feeFormatted.primary} • ${feeFormatted.secondary}`;
+  }
+  if (sendAdPushBtn) {
+    sendAdPushBtn.textContent = `Send Ad Fee Push (${feeFormatted.primary} / ${feeFormatted.secondary})`;
+  }
+
   if (planDropdown) {
     const currentVal = planDropdown.value || "bronze";
     planDropdown.innerHTML = Object.values(PLAN_DETAILS)
       .map((p) => {
         const f = formatPriceDual(p.amountKes);
-        return `<option value="${p.key}">${p.title} (${p.duration}) — ${f.primary} (${f.secondary})</option>`;
+        return `<option value="${p.key}">${p.title} (${p.duration}) — ${f.combined}</option>`;
       })
       .join("");
     planDropdown.value = PLAN_DETAILS[currentVal] ? currentVal : "bronze";
   }
 
   if (rateFooterText) {
-    rateFooterText.textContent = `MWANDA COMMUNITY • Conversion rate: $1 USD = Ksh ${USD_TO_KES_RATE} • Display: ${currentCurrency}`;
+    rateFooterText.textContent = `MWANDA COMMUNITY • Conversion rate: $1 USD = Ksh ${USD_TO_KES_RATE} • Ad Fee: Ksh ${AD_FEE_KES}.`;
   }
 
   if (drawer && !drawer.classList.contains("hidden")) {
@@ -260,7 +306,7 @@ function refreshCurrencyDisplays() {
 }
 
 currencySelect.addEventListener("change", () => {
-  currentCurrency = currencySelect.value === "USD" ? "USD" : "KES";
+  currentCurrency = currencySelect.value === "KES" ? "KES" : "USD";
   refreshCurrencyDisplays();
 });
 
@@ -275,7 +321,7 @@ function syncRoleAppearance() {
   if (vaultRoleBadge) {
     vaultRoleBadge.textContent = isAdminMode
       ? "Admin Mode — Publish & Price Content"
-      : "Member Vault — Locked Preview";
+      : "Strict Rule: Bot Access Code Required";
   }
   if (vaultTitle) {
     vaultTitle.textContent = isAdminMode
@@ -284,8 +330,8 @@ function syncRoleAppearance() {
   }
   if (vaultSubtitle) {
     vaultSubtitle.textContent = isAdminMode
-      ? "Add new locked items, set prices in KSh or USD with automatic conversion, and preview how members see them."
-      : "Locked content shows a blurred preview and short summary. Tap Buy below any item to trigger a payment push-up.";
+      ? "Publish locked vault items with prices, video URLs, and bot-issued access codes."
+      : "Strict Rule: Every item stays locked until you paste the exact access code sent to your Telegram DM in the box below the video.";
   }
   renderVault();
 }
@@ -312,6 +358,122 @@ function normalizeKenyaPhone(raw) {
 
 function sanitizePayloadSegment(raw) {
   return raw.replace(/[^A-Za-z0-9-]/g, "").slice(0, 24);
+}
+
+function syncAdPaymentMethodUI() {
+  if (!adPayMethod || !adPayDetailLabel || !adPayDetailInput) return;
+  const opt = PAYMENT_OPTIONS[adPayMethod.value] || PAYMENT_OPTIONS.mpesa;
+  adPayDetailLabel.textContent = opt.requiresPhone
+    ? `${opt.label} Phone Number for STK Push`
+    : opt.fieldLabel;
+  adPayDetailInput.placeholder = opt.placeholder;
+}
+
+if (adPayMethod) {
+  adPayMethod.addEventListener("change", syncAdPaymentMethodUI);
+  syncAdPaymentMethodUI();
+}
+
+function validateAdPaymentDetail() {
+  const opt = PAYMENT_OPTIONS[adPayMethod.value] || PAYMENT_OPTIONS.mpesa;
+  const raw = (adPayDetailInput.value || "").trim();
+  if (opt.requiresPhone) {
+    const norm = normalizeKenyaPhone(raw);
+    if (!norm) {
+      adFormError.textContent = `Enter a valid ${opt.label} phone number (07XXXXXXXX, 01XXXXXXXX, or 2547XXXXXXXX) for the Ksh ${AD_FEE_KES} STK push.`;
+      adFormError.classList.remove("hidden");
+      adPayDetailInput.focus();
+      return null;
+    }
+    adFormError.classList.add("hidden");
+    return {
+      methodKey: opt.key,
+      summary: `${opt.label} (+${norm})`,
+      payload: `adfee_${AD_FEE_KES}_${opt.key}_${norm}`,
+    };
+  }
+  const cleanDetail = sanitizePayloadSegment(raw);
+  adFormError.classList.add("hidden");
+  return {
+    methodKey: opt.key,
+    summary: cleanDetail ? `${opt.label} (${cleanDetail})` : opt.label,
+    payload: cleanDetail
+      ? `adfee_${AD_FEE_KES}_${opt.key}_${cleanDetail}`
+      : `adfee_${AD_FEE_KES}_${opt.key}`,
+  };
+}
+
+if (sendAdPushBtn) {
+  sendAdPushBtn.addEventListener("click", () => {
+    clearTimeout(adPushTimer);
+    const payInfo = validateAdPaymentDetail();
+    if (!payInfo) return;
+
+    const feeFormatted = formatPriceDual(AD_FEE_KES);
+    const botUrl = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payInfo.payload)}`;
+
+    sendAdPushBtn.disabled = true;
+    sendAdPushBtn.textContent = "Sending push...";
+    adPushBotLink.href = botUrl;
+    adPushBotLink.classList.add("hidden");
+    adPushStatusTitle.textContent = "Ad fee push sent...";
+    adPushStatusDesc.textContent = `Initiating ${feeFormatted.combined} ad fee via ${payInfo.summary}.`;
+    adPushFeedbackBox.classList.remove("hidden");
+
+    adPushTimer = setTimeout(() => {
+      sendAdPushBtn.disabled = false;
+      sendAdPushBtn.textContent = `Send Ad Fee Push (${feeFormatted.primary} / ${feeFormatted.secondary})`;
+      adPushStatusTitle.textContent = "Complete in Telegram DM";
+      adPushStatusDesc.textContent = `Approve the ${feeFormatted.combined} ad fee prompt on ${payInfo.summary} or open @${BOT_USERNAME} below.`;
+      adPushBotLink.classList.remove("hidden");
+    }, 2200);
+  });
+}
+
+if (adComposerForm) {
+  adComposerForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const payInfo = validateAdPaymentDetail();
+    if (!payInfo) return;
+
+    const headline = (adHeadlineInput.value || "").trim();
+    const details = (adDetailsInput.value || "").trim();
+    const contact = (adContactInput.value || "").trim();
+
+    if (!details) {
+      adFormError.textContent =
+        "Please enter what you want to advertise before generating the template.";
+      adFormError.classList.remove("hidden");
+      adDetailsInput.focus();
+      return;
+    }
+
+    adFormError.classList.add("hidden");
+
+    const feeFormatted = formatPriceDual(AD_FEE_KES);
+    const lines = [
+      "📢 MWANDA COMMUNITY — MEMBER ADVERTISEMENT",
+      "━━━━━━━━━━━━━━━━━━━━",
+    ];
+    if (headline) lines.push(`📌 ${headline}`);
+    lines.push(details);
+    if (contact) lines.push(`📞 Contact: ${contact}`);
+    lines.push(`💳 Ad Fee: ${feeFormatted.combined} • ${payInfo.summary}`);
+    lines.push("━━━━━━━━━━━━━━━━━━━━");
+    lines.push("Shared via MWANDA COMMUNITY Ad Desk");
+
+    const formattedTemplate = lines.join("\n");
+    const compactOffer = [headline, details, contact]
+      .filter(Boolean)
+      .join(" | ");
+    const botCommand = `/advertise ${compactOffer}`;
+
+    adTemplateOutput.textContent = formattedTemplate;
+    adBotCommandOutput.textContent = botCommand;
+    adBotOpenLink.textContent = `Open @Bells12_bot (${payInfo.summary})`;
+    adBotOpenLink.href = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payInfo.payload)}`;
+    adTemplatePreviewBox.classList.remove("hidden");
+  });
 }
 
 function buildCheckoutPayload() {
@@ -343,7 +505,7 @@ function buildCheckoutPayload() {
 
   formError.classList.add("hidden");
   const payload = `plan_${plan.key}_${method.key}${detailSegment}`;
-  const deepLink = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
+  const deepLink = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
   return { plan, method, summaryDetail, deepLink };
 }
 
@@ -364,7 +526,7 @@ function syncCheckoutUI() {
     PAYMENT_OPTIONS[paymentMethodDropdown.value] || PAYMENT_OPTIONS.mpesa;
   const price = formatPriceDual(plan.amountKes);
 
-  selectedPlanHeading.textContent = `${plan.title} (${plan.duration}) — ${price.primary} (${price.secondary}) • ${method.label}`;
+  selectedPlanHeading.textContent = `${plan.title} (${plan.duration}) — ${price.combined} • ${method.label}`;
   detailLabel.textContent = method.fieldLabel;
   detailInput.placeholder = method.placeholder;
 
@@ -411,14 +573,14 @@ if (sendPushBtn) {
     sendPushBtn.textContent = "Waiting for push...";
     pushTelegramLink.href = deepLink;
     pushStatusTitle.textContent = "Waiting for push...";
-    pushStatusText.textContent = `Preparing ${plan.title} (${price.primary} / ${price.secondary}) via ${summaryDetail}.`;
+    pushStatusText.textContent = `Preparing ${plan.title} (${price.combined}) via ${summaryDetail}.`;
     pushStatusBox.classList.remove("hidden");
 
     pushTimer = setTimeout(() => {
       sendPushBtn.disabled = false;
       sendPushBtn.textContent = "Send & Wait for Push";
       pushStatusTitle.textContent = "Continue in Telegram to complete";
-      pushStatusText.textContent = `Connect your backend payment API for automatic push confirmation, or open @${BOT_USERNAME} with ${summaryDetail}.`;
+      pushStatusText.textContent = `Complete payment in @${BOT_USERNAME} with ${summaryDetail}.`;
       pushTelegramLink.classList.remove("hidden");
     }, 2500);
   });
@@ -433,7 +595,7 @@ checkoutForm.addEventListener("submit", (e) => {
 
   hideResultBoxes();
   telegramDeepLink.href = deepLink;
-  promptSummary.textContent = `${plan.title} (${price.primary} • ${price.secondary}) • ${summaryDetail}. Tap below to open the bot and continue.`;
+  promptSummary.textContent = `${plan.title} (${price.combined}) • ${summaryDetail}. Tap below to open the bot and continue.`;
   botPromptBox.classList.remove("hidden");
 });
 
@@ -448,18 +610,75 @@ function escapeHtml(str) {
 function renderVault() {
   if (!vaultGrid) return;
   if (!vaultItems.length) {
-    vaultGrid.innerHTML = `<p class="subtitle">No vault items published yet.</p>`;
+    vaultGrid.innerHTML = `<p class="subtitle">Vault is currently empty. Switch to Admin mode to publish locked items.</p>`;
     return;
   }
 
   vaultGrid.innerHTML = vaultItems
     .map((item) => {
       const price = formatPriceDual(item.priceKes);
-      const blurClass = isAdminMode ? "" : "is-blurred";
-      const lockLabel = isAdminMode ? "🔓 Admin Preview" : "🔒 Locked Content";
-      const mediaHtml = item.mediaUrl
-        ? `<img src="${escapeHtml(item.mediaUrl)}" alt="${escapeHtml(item.title)}" />`
-        : `<div class="vault-placeholder-art">${escapeHtml(item.format)} • ${escapeHtml(item.title)}</div>`;
+      const hasValidConfiguredCode = Boolean(
+        (item.accessCode || "").trim().length > 0
+      );
+      const isUnlocked =
+        verifiedVaultIds.has(item.id) && hasValidConfiguredCode;
+      const stageClass = isUnlocked ? "" : "is-blurred";
+      const lockLabel = isUnlocked
+        ? "✅ Code Verified — Unlocked"
+        : "🔒 Strict Lock — Paste Bot Code Below";
+
+      let mediaContentHtml;
+      if (isUnlocked && item.videoUrl) {
+        mediaContentHtml = `
+          <div class="protected-video-wrap" oncontextmenu="return false;">
+            <video
+              src="${escapeHtml(item.videoUrl)}"
+              controls
+              playsinline
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+            ></video>
+            <div class="video-watermark">MWANDA • ID:${escapeHtml(tgUserId || "USER")} • ${escapeHtml(item.accessCode)}</div>
+          </div>
+        `;
+      } else if (item.mediaUrl) {
+        mediaContentHtml = `<img src="${escapeHtml(item.mediaUrl)}" alt="${escapeHtml(item.title)}" draggable="false" />`;
+      } else {
+        mediaContentHtml = `<div class="vault-placeholder-art">${escapeHtml(item.format)} • ${escapeHtml(item.title)}</div>`;
+      }
+
+      const prefillCode =
+        botIssuedItemParam === item.id && botIssuedCodeParam
+          ? botIssuedCodeParam
+          : "";
+
+      const codeBoxHtml = !isUnlocked
+        ? `
+          <div class="vault-code-box">
+            <label class="code-label" for="code-input-${escapeHtml(item.id)}">
+              Strict Verification: Paste Bot Access Code Below Video
+            </label>
+            <div class="code-input-row">
+              <input
+                id="code-input-${escapeHtml(item.id)}"
+                type="text"
+                class="field-input code-field"
+                placeholder="Paste code from Telegram DM"
+                value="${escapeHtml(prefillCode)}"
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                class="btn btn-primary verify-code-btn"
+                data-verify-id="${escapeHtml(item.id)}"
+              >
+                Verify &amp; Unlock
+              </button>
+            </div>
+            <p class="code-feedback hidden" id="code-msg-${escapeHtml(item.id)}"></p>
+          </div>
+        `
+        : `<p class="verified-note">Bot access code verified. Playback unlocked.</p>`;
 
       const adminControls = isAdminMode
         ? `<div class="admin-card-actions">
@@ -470,9 +689,9 @@ function renderVault() {
         : "";
 
       return `
-        <article class="vault-card">
-          <div class="vault-media-stage ${blurClass}">
-            <div class="vault-media-content">${mediaHtml}</div>
+        <article class="vault-card" id="vault-card-${escapeHtml(item.id)}">
+          <div class="vault-media-stage ${stageClass}">
+            <div class="vault-media-content">${mediaContentHtml}</div>
             <span class="lock-chip">${lockLabel}</span>
             <span class="format-chip">${escapeHtml(item.format)}</span>
           </div>
@@ -490,6 +709,7 @@ function renderVault() {
             >
               Buy ${price.primary} — Payment Push
             </button>
+            ${codeBoxHtml}
             ${adminControls}
           </div>
         </article>
@@ -504,10 +724,47 @@ function renderVault() {
     });
   });
 
+  vaultGrid.querySelectorAll(".verify-code-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const itemId = btn.dataset.verifyId;
+      const inputEl = document.getElementById(`code-input-${itemId}`);
+      const msgEl = document.getElementById(`code-msg-${itemId}`);
+      const item = vaultItems.find((i) => i.id === itemId);
+      if (!item || !inputEl) return;
+
+      const enteredCode = inputEl.value.trim().toUpperCase();
+      const expectedCode = (item.accessCode || "").trim().toUpperCase();
+
+      if (!enteredCode) {
+        if (msgEl) {
+          msgEl.textContent =
+            "Strict rule: You must paste the access code sent to your Telegram DM.";
+          msgEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      if (!expectedCode || enteredCode !== expectedCode) {
+        if (msgEl) {
+          msgEl.textContent =
+            "Access denied: Code does not match a bot-issued code for this item.";
+          msgEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      verifiedVaultIds.add(itemId);
+      saveVerifiedVaultIds();
+      renderVault();
+    });
+  });
+
   vaultGrid.querySelectorAll(".btn-delete-sm").forEach((btn) => {
     btn.addEventListener("click", () => {
       vaultItems = vaultItems.filter((i) => i.id !== btn.dataset.deleteId);
+      verifiedVaultIds.delete(btn.dataset.deleteId);
       saveVaultItems();
+      saveVerifiedVaultIds();
       renderVault();
     });
   });
@@ -521,6 +778,8 @@ adminVaultForm.addEventListener("submit", (e) => {
   const inputCurr = vaultPriceCurrency.value;
   const preview = vaultPreviewInput.value.trim();
   const mediaUrl = vaultMediaUrlInput.value.trim();
+  const videoUrl = vaultVideoUrlInput.value.trim();
+  const accessCode = vaultAccessCodeInput.value.trim().toUpperCase();
 
   if (!title || !preview || Number.isNaN(rawPrice) || rawPrice <= 0) {
     vaultFormError.textContent =
@@ -530,7 +789,8 @@ adminVaultForm.addEventListener("submit", (e) => {
   }
 
   vaultFormError.classList.add("hidden");
-  const priceKes = inputCurr === "USD" ? usdToKes(rawPrice) : Math.round(rawPrice);
+  const priceKes =
+    inputCurr === "USD" ? usdToKes(rawPrice) : Math.round(rawPrice);
 
   vaultItems.unshift({
     id: `vault-${Date.now()}`,
@@ -539,15 +799,19 @@ adminVaultForm.addEventListener("submit", (e) => {
     priceKes,
     preview,
     mediaUrl,
+    videoUrl,
+    accessCode,
   });
   saveVaultItems();
   renderVault();
   adminVaultForm.reset();
 });
 
-resetVaultBtn.addEventListener("click", () => {
-  vaultItems = [...DEFAULT_VAULT_ITEMS];
+clearVaultBtn.addEventListener("click", () => {
+  vaultItems = [];
+  verifiedVaultIds.clear();
   saveVaultItems();
+  saveVerifiedVaultIds();
   renderVault();
 });
 
@@ -562,7 +826,8 @@ function syncVaultPushMethodUI() {
     vaultPayDetailInput.placeholder = "0712345678 or 0112345678 or 254712345678";
   } else {
     vaultPayDetailLabel.textContent = "Optional Reference / Wallet Note";
-    vaultPayDetailInput.placeholder = "Optional: reference or asset (USDT/BNB/POL)";
+    vaultPayDetailInput.placeholder =
+      "Optional: reference or asset (USDT/BNB/POL)";
   }
 }
 
@@ -574,7 +839,7 @@ function openVaultPushModal(item) {
   const price = formatPriceDual(item.priceKes);
 
   modalItemTitle.textContent = item.title;
-  modalPriceSummary.textContent = `Price: ${price.primary} (${price.secondary}) • ${item.format}`;
+  modalPriceSummary.textContent = `Price: ${price.combined} • ${item.format}`;
   modalPreviewSummary.textContent = item.preview;
   vaultPushError.classList.add("hidden");
   vaultPushFeedback.classList.add("hidden");
@@ -630,25 +895,24 @@ vaultPushForm.addEventListener("submit", (e) => {
   triggerVaultPushBtn.textContent = "Sending push...";
 
   const payload = `vault_${activeVaultPushItem.id}_${method}${detailSegment}`;
-  const deepLink = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
+  const deepLink = `[https://t.me/$](https://t.me/$){BOT_USERNAME}?start=${encodeURIComponent(payload)}`;
   const price = formatPriceDual(activeVaultPushItem.priceKes);
 
   vaultBotFallbackLink.href = deepLink;
   vaultBotFallbackLink.classList.add("hidden");
   vaultPushStatusTitle.textContent = "Payment push sent...";
-  vaultPushStatusDesc.textContent = `Awaiting confirmation for "${activeVaultPushItem.title}" (${price.primary} / ${price.secondary}) via ${summaryDetail}.`;
+  vaultPushStatusDesc.textContent = `Awaiting confirmation for "${activeVaultPushItem.title}" (${price.combined}) via ${summaryDetail}. After payment, the bot sends your unlock code in Telegram DM.`;
   vaultPushFeedback.classList.remove("hidden");
 
   vaultPushTimer = setTimeout(() => {
     triggerVaultPushBtn.disabled = false;
     triggerVaultPushBtn.textContent = "Send Payment Push";
-    vaultPushStatusTitle.textContent = "Ready for API / Telegram completion";
-    vaultPushStatusDesc.textContent = `Connect your payment webhook/API for live push verification, or continue in @${BOT_USERNAME}.`;
+    vaultPushStatusTitle.textContent = "Continue in Telegram DM";
+    vaultPushStatusDesc.textContent = `Complete payment in @${BOT_USERNAME} to receive your unlock code in DM.`;
     vaultBotFallbackLink.classList.remove("hidden");
   }, 2500);
 });
 
-// Initialize view
 refreshCurrencyDisplays();
 syncRoleAppearance();
 if (requestedPage && pageViews[requestedPage]) {

@@ -4,10 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MWANDA COMMUNITY</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="preconnect"
+      href="[https://fonts.googleapis.com](https://fonts.googleapis.com)"
+    />
+    <link
+      rel="preconnect"
+      href="[https://fonts.gstatic.com](https://fonts.gstatic.com)"
+      crossorigin
+    />
+    <link
+      href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -27,14 +34,17 @@
           <button type="button" class="nav-btn" data-page="payments">
             Payment Section
           </button>
+          <button type="button" class="nav-btn" data-page="advertise">
+            Advertisement Section
+          </button>
           <button type="button" class="nav-btn" data-page="vault">Vault</button>
         </nav>
 
         <div class="utility-controls">
           <label class="sr-only" for="currencySelect">Display Currency</label>
           <select id="currencySelect" class="mini-select" aria-label="Currency">
-            <option value="KES">KSh (KES)</option>
             <option value="USD">USD ($)</option>
+            <option value="KES">KSh (KES)</option>
           </select>
 
           <button type="button" id="roleToggleBtn" class="role-pill">
@@ -71,6 +81,13 @@
                 data-target="payments"
               >
                 Go to Payment Section →
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary jump-page-btn"
+                data-target="advertise"
+              >
+                Advertisement Section (Ksh 20 Fee)
               </button>
               <button
                 type="button"
@@ -149,7 +166,7 @@
           <span class="eyebrow">Telegram Bot Handoff</span>
           <h1>Subscription Payment Section</h1>
           <p class="subtitle">
-            Select your membership plan, view live KSh / USD pricing, and
+            Select your membership plan, view dollar pricing with KSh below, and
             trigger a push request or return to Telegram DM to finish.
           </p>
         </section>
@@ -161,8 +178,8 @@
               <span class="duration">1 Week</span>
             </div>
             <div class="price">
-              <span class="amount">Ksh 199</span>
-              <span class="alt-price"></span>
+              <span class="amount">$1.54</span>
+              <span class="alt-price">Ksh 199</span>
             </div>
             <ul class="features">
               <li>Full member access for 7 days</li>
@@ -189,8 +206,8 @@
               <span class="duration">1 Month</span>
             </div>
             <div class="price">
-              <span class="amount">Ksh 499</span>
-              <span class="alt-price"></span>
+              <span class="amount">$3.87</span>
+              <span class="alt-price">Ksh 499</span>
             </div>
             <ul class="features">
               <li>Full member access for 30 days</li>
@@ -302,7 +319,7 @@
 
         <section class="actions-bar">
           <a
-            href="https://t.me/Bells12_bot?start=from_group"
+            href="[https://t.me/Bells12_bot?start=from_group](https://t.me/Bells12_bot?start=from_group)"
             class="btn btn-outline"
             target="_blank"
             rel="noopener noreferrer"
@@ -312,18 +329,139 @@
         </section>
       </main>
 
-      <!-- 3. VAULT PAGE (ADMIN VS USER) -->
-      <main id="page-vault" class="page-view">
+      <!-- 3. ADVERTISEMENT SECTION -->
+      <main id="page-advertise" class="page-view">
         <section class="hero compact-hero">
-          <span class="eyebrow" id="vaultRoleBadge">Member Vault — Locked</span>
-          <h1 id="vaultTitle">Content Vault</h1>
-          <p class="subtitle" id="vaultSubtitle">
-            Browse locked drops with a short preview. Tap Buy below any item to
-            launch the payment push-up.
+          <span class="eyebrow">Paid Group Advertisement • Ksh 20 Fee</span>
+          <h1>Advertisement Section</h1>
+          <p class="subtitle">
+            Pay the <strong>Ksh 20</strong> advertisement fee first before
+            advertising in the group. Enter your phone number for STK push or
+            payment details and prepare your ad below.
           </p>
         </section>
 
-        <!-- ADMIN STUDIO (Visible only in Admin mode) -->
+        <section class="checkout-drawer" aria-label="Advertisement Composer">
+          <div class="drawer-top">
+            <div>
+              <span class="drawer-label">Pay Ad Fee &amp; Format Ad</span>
+              <h2 id="adFeeHeading">$0.16 • Ksh 20</h2>
+            </div>
+          </div>
+
+          <form id="adComposerForm" class="mpesa-form" novalidate>
+            <label for="adPayMethod">Ad Fee Payment Method</label>
+            <select id="adPayMethod" class="field-input">
+              <option value="mpesa">📱 M-Pesa STK Push</option>
+              <option value="airtel">📲 Airtel Money Push</option>
+              <option value="bank">🏦 Bank Transfer</option>
+              <option value="card">💳 Debit / Credit Card</option>
+              <option value="crypto">🪙 Crypto (USDT / BNB / POL)</option>
+            </select>
+
+            <label id="adPayDetailLabel" for="adPayDetailInput"
+              >Phone Number for STK Push</label
+            >
+            <input
+              id="adPayDetailInput"
+              type="text"
+              class="field-input"
+              placeholder="0712345678 or 0112345678 or 254712345678"
+              autocomplete="tel"
+            />
+
+            <label for="adHeadlineInput">Product / Service Title</label>
+            <input
+              id="adHeadlineInput"
+              type="text"
+              class="field-input"
+              placeholder="e.g., Digital Marketing & Design Services"
+            />
+
+            <label for="adDetailsInput">What You Want to Advertise</label>
+            <textarea
+              id="adDetailsInput"
+              rows="3"
+              class="field-input"
+              placeholder="Describe your offer, pricing, or key details..."
+            ></textarea>
+
+            <label for="adContactInput">Contact / How Buyers Reach You</label>
+            <input
+              id="adContactInput"
+              type="text"
+              class="field-input"
+              placeholder="e.g., @username or call/WhatsApp 07XXXXXXXX"
+            />
+
+            <p id="adFormError" class="form-error hidden"></p>
+
+            <div class="form-actions">
+              <button type="button" id="sendAdPushBtn" class="btn btn-primary">
+                Send Ad Fee Push
+              </button>
+              <button type="submit" class="btn btn-accent">
+                Generate Formatted Ad &amp; Bot Link
+              </button>
+            </div>
+          </form>
+
+          <div
+            id="adPushFeedbackBox"
+            class="bot-prompt-box hidden"
+            aria-live="polite"
+          >
+            <p id="adPushStatusTitle" class="prompt-title">
+              Sending ad fee push...
+            </p>
+            <p id="adPushStatusDesc" class="prompt-summary"></p>
+            <a
+              id="adPushBotLink"
+              href="[https://t.me/Bells12_bot?start=adfee_20](https://t.me/Bells12_bot?start=adfee_20)"
+              class="btn btn-accent hidden"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open @Bells12_bot to Confirm &amp; Post
+            </a>
+          </div>
+
+          <div id="adTemplatePreviewBox" class="bot-prompt-box hidden">
+            <p class="prompt-title">Formatted Group Advertisement Template</p>
+            <pre id="adTemplateOutput" class="prompt-summary"></pre>
+            <p class="prompt-summary">
+              Complete the <strong>Ksh 20</strong> ad fee first, then send this
+              command to <code>@Bells12_bot</code> so the bot posts your
+              formatted ad to the group:
+            </p>
+            <code id="adBotCommandOutput" class="code-field"></code>
+            <a
+              id="adBotOpenLink"
+              href="[https://t.me/Bells12_bot?start=adfee_20](https://t.me/Bells12_bot?start=adfee_20)"
+              class="btn btn-primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open @Bells12_bot to Complete Ad Fee
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <!-- 4. VAULT PAGE (STRICT ACCESS CODE VERIFICATION) -->
+      <main id="page-vault" class="page-view">
+        <section class="hero compact-hero">
+          <span class="eyebrow" id="vaultRoleBadge"
+            >Strict Rule: Bot Access Code Required</span
+          >
+          <h1 id="vaultTitle">Content Vault</h1>
+          <p class="subtitle" id="vaultSubtitle">
+            Strict Rule: After payment in Telegram, the bot sends a unique
+            access code to your DM. Paste that exact code below the video and
+            verify before playback unlocks.
+          </p>
+        </section>
+
         <section
           id="adminVaultPanel"
           class="admin-panel hidden"
@@ -334,8 +472,8 @@
               <span class="drawer-label">Admin Publishing Controls</span>
               <h2>Post &amp; Price Vault Content</h2>
             </div>
-            <button type="button" id="resetVaultBtn" class="btn-secondary-sm">
-              Reset Sample Items
+            <button type="button" id="clearVaultBtn" class="btn-secondary-sm">
+              Clear All Items
             </button>
           </div>
 
@@ -370,15 +508,15 @@
                   min="1"
                   step="any"
                   class="field-input"
-                  placeholder="e.g., 350 (KSh) or 5 (USD)"
+                  placeholder="e.g., 5 (USD) or 350 (KSh)"
                   required
                 />
               </div>
               <div>
                 <label for="vaultPriceCurrency">Entered Price Currency</label>
                 <select id="vaultPriceCurrency" class="field-input">
-                  <option value="KES">KSh (KES)</option>
                   <option value="USD">USD ($)</option>
+                  <option value="KES">KSh (KES)</option>
                 </select>
               </div>
             </div>
@@ -396,15 +534,40 @@
               ></textarea>
             </div>
 
+            <div class="form-row-2">
+              <div>
+                <label for="vaultMediaUrlInput"
+                  >Preview Thumbnail URL (Optional)</label
+                >
+                <input
+                  id="vaultMediaUrlInput"
+                  type="url"
+                  class="field-input"
+                  placeholder="https://... (uses styled locked preview if blank)"
+                />
+              </div>
+              <div>
+                <label for="vaultVideoUrlInput"
+                  >Protected Video URL (.mp4 / stream)</label
+                >
+                <input
+                  id="vaultVideoUrlInput"
+                  type="url"
+                  class="field-input"
+                  placeholder="https://... (only mounted after code match)"
+                />
+              </div>
+            </div>
+
             <div>
-              <label for="vaultMediaUrlInput"
-                >Preview / Media Thumbnail URL (Optional)</label
+              <label for="vaultAccessCodeInput"
+                >Bot-Issued Access Code (Required to Unlock)</label
               >
               <input
-                id="vaultMediaUrlInput"
-                type="url"
+                id="vaultAccessCodeInput"
+                type="text"
                 class="field-input"
-                placeholder="https://... (uses styled locked preview if blank)"
+                placeholder="e.g. MW-849201 (generated by bot DM after payment)"
               />
             </div>
 
@@ -416,7 +579,6 @@
           </form>
         </section>
 
-        <!-- VAULT ITEMS GRID -->
         <section
           id="vaultGrid"
           class="vault-grid"
@@ -503,8 +665,7 @@
 
       <footer class="footer-note">
         <p id="rateFooterText">
-          MWANDA COMMUNITY • Conversion rate: 1 USD ≈ 129 KSh (adjustable in
-          app.js).
+          MWANDA COMMUNITY • Conversion rate: 1 USD ≈ 129 KSh.
         </p>
       </footer>
     </div>
@@ -512,4 +673,3 @@
     <script src="app.js"></script>
   </body>
 </html>
-```[cite: 8]

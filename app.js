@@ -1,7 +1,7 @@
 const BOT_USERNAME = "Bells12_bot";
 const USD_TO_KES_RATE = 129;
 const AD_FEE_KES = 20;
-const ADMIN_PIN = "2026";
+const ADMIN_PIN = "9481";
 const VAULT_STORAGE_KEY = "mwanda_vault_items_v3";
 const VAULT_USED_CODES_KEY = "mwanda_vault_used_codes_v1";
 
@@ -691,7 +691,7 @@ function readFileAsDataUrl(file) {
 function renderVault() {
   if (!vaultGrid) return;
   if (!vaultItems.length) {
-    vaultGrid.innerHTML = `<p class="subtitle">Vault is currently empty. Switch to Admin mode (PIN: 2026) to publish locked items.</p>`;
+    vaultGrid.innerHTML = `<p class="subtitle">Vault is currently empty. Check back soon for new locked drops.</p>`;
     return;
   }
 
